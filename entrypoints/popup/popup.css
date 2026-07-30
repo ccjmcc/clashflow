@@ -1,0 +1,269 @@
+body {
+  min-width: 380px;
+}
+
+.popup {
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(102, 86, 232, 0.14),
+      transparent 35%
+    ),
+    var(--bg);
+  min-height: 510px;
+  padding: 18px;
+  width: 380px;
+}
+
+.popup.loading {
+  align-items: center;
+  display: flex;
+  font-size: 17px;
+  font-weight: 800;
+  justify-content: center;
+}
+
+.brand {
+  align-items: center;
+  display: flex;
+  gap: 11px;
+}
+
+.brand img {
+  border-radius: 11px;
+  height: 42px;
+  width: 42px;
+}
+
+.brand div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: 15px;
+}
+
+.brand span {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.popup-header {
+  margin-bottom: 18px;
+}
+
+.status-hero {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  display: flex;
+  gap: 12px;
+  min-height: 92px;
+  padding: 17px;
+}
+
+.status-dot {
+  background: var(--muted);
+  border: 5px solid color-mix(in srgb, var(--muted) 15%, transparent);
+  border-radius: 999px;
+  height: 16px;
+  width: 16px;
+}
+
+.status-hero.online .status-dot {
+  background: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.status-hero > div:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.status-hero > div span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.status-hero > div strong {
+  font-size: 16px;
+  margin-top: 4px;
+}
+
+.active-chip {
+  background: var(--success-soft);
+  border-radius: 999px;
+  color: var(--success);
+  font-size: 10px;
+  font-weight: 800;
+  max-width: 105px;
+  overflow: hidden;
+  padding: 6px 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mode-grid.compact {
+  margin-top: 12px;
+}
+
+.mode-grid.compact > button {
+  align-items: center;
+  flex-direction: row;
+  min-height: 52px;
+  padding: 12px 14px;
+}
+
+.mode-grid.compact > button span {
+  font-size: 18px;
+}
+
+.popup-profiles {
+  margin-top: 20px;
+}
+
+.popup-profiles .section-heading {
+  margin-bottom: 9px;
+}
+
+.popup-profiles h2 {
+  font-size: 13px;
+  margin: 0;
+}
+
+.popup-profiles .section-heading > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.profile-quick-list {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.profile-quick-list > button {
+  align-items: center;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  display: flex;
+  gap: 11px;
+  padding: 12px 13px;
+  text-align: left;
+  width: 100%;
+}
+
+.profile-quick-list > button:last-child {
+  border-bottom: 0;
+}
+
+.profile-quick-list > button:hover,
+.profile-quick-list > button.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.profile-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.profile-name strong,
+.profile-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-name strong {
+  color: var(--text);
+  font-size: 12px;
+}
+
+.profile-name small {
+  color: var(--muted);
+  font-size: 9px;
+  margin-top: 3px;
+}
+
+.empty-state {
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 24px;
+  width: 100%;
+}
+
+.empty-state span {
+  color: var(--primary);
+  font-size: 11px;
+}
+
+.popup-footer {
+  align-items: center;
+  color: var(--muted);
+  display: flex;
+  font-size: 9px;
+  justify-content: space-between;
+  margin-top: 17px;
+}
+
+.popup-footer button {
+  background: transparent;
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.popup-consent {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  padding: 52px 9px 15px;
+  text-align: center;
+}
+
+.consent-icon {
+  align-items: center;
+  background: var(--primary-soft);
+  border-radius: 20px;
+  color: var(--primary);
+  display: flex;
+  font-size: 25px;
+  height: 66px;
+  justify-content: center;
+  margin-bottom: 23px;
+  width: 66px;
+}
+
+.popup-consent h1 {
+  font-size: 22px;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+
+.popup-consent p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+  margin-bottom: 23px;
+}

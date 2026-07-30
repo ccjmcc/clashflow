@@ -1,0 +1,20 @@
+ClashFlow requires no account, payment, license, subscription, or reviewer credentials.
+
+Basic test:
+1. Install the extension and open the dashboard.
+2. Read the local-data disclosure and select "Agree and continue."
+3. Select Direct, then System, and verify the status changes.
+4. Create a SOCKS5 profile named "Local test" with host 127.0.0.1 and port 1080. Leave credentials blank.
+5. Save the profile. Activating it sets Chrome's proxy configuration; navigation will fail unless a proxy is running at that address. Return to System after inspection.
+6. Import "Demo|http://127.0.0.1:8080" from Import & export.
+7. Export JSON and confirm that credential export is disabled by default.
+
+Optional authentication permission:
+Adding a username to a fixed or smart profile causes Chrome to request optional all-site access. Chrome requires this access to deliver proxy authentication challenges. Declining prevents the credential-bearing save and displays an explanation. Credential-free profiles do not request it.
+
+Conflict behavior:
+If another extension or policy controls chrome.proxy, ClashFlow displays a warning and disables switching.
+
+Please return ClashFlow to System mode before uninstalling or finishing review.
+
+ClashFlow is a pure Chrome extension and does not provide a proxy service. VMess, VLESS, Trojan, Hysteria, WireGuard, and TUN require a native core and are intentionally unsupported.

@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "ClashFlow – Proxy Client for Chrome"
+  },
+  "extShortName": {
+    "message": "ClashFlow"
+  },
+  "extDescription": {
+    "message": "Manage HTTP, HTTPS, SOCKS and PAC proxy profiles with local smart routing."
+  },
+  "actionTitle": {
+    "message": "Open ClashFlow"
+  }
+}

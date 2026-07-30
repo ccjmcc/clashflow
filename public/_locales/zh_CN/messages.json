@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "ClashFlow – Chrome 代理客户端"
+  },
+  "extShortName": {
+    "message": "ClashFlow"
+  },
+  "extDescription": {
+    "message": "管理 HTTP、HTTPS、SOCKS 和 PAC 代理档案，并在本地进行智能分流。"
+  },
+  "actionTitle": {
+    "message": "打开 ClashFlow"
+  }
+}

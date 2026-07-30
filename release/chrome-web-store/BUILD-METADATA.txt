@@ -1,0 +1,6 @@
+Product: ClashFlow – Proxy Client for Chrome
+Version: 0.1.0
+Manifest: V3
+Minimum Chrome: 121
+Build command: npm ci && npm run release
+Packaged at: 2026-07-30T17:22:46.190Z
