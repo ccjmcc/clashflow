@@ -3,7 +3,13 @@ body {
 }
 
 .popup {
-  background: var(--bg);
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(102, 86, 232, 0.14),
+      transparent 35%
+    ),
+    var(--bg);
   min-height: 510px;
   padding: 18px;
   width: 380px;
@@ -24,9 +30,9 @@ body {
 }
 
 .brand img {
-  border-radius: 6px;
-  height: 36px;
-  width: 36px;
+  border-radius: 11px;
+  height: 42px;
+  width: 42px;
 }
 
 .brand div {
@@ -58,8 +64,8 @@ body {
   box-shadow: var(--shadow);
   display: flex;
   gap: 12px;
-  min-height: 76px;
-  padding: 14px;
+  min-height: 92px;
+  padding: 17px;
 }
 
 .status-dot {
@@ -68,48 +74,6 @@ body {
   border-radius: 999px;
   height: 16px;
   width: 16px;
-}
-
-.popup-switch {
-  flex: 0 0 auto;
-  height: 25px;
-  position: relative;
-  width: 44px;
-}
-
-.popup-switch input {
-  height: 1px;
-  opacity: 0;
-  position: absolute;
-  width: 1px;
-}
-
-.popup-switch > span {
-  background: #a9afb7;
-  border-radius: 999px;
-  inset: 0;
-  position: absolute;
-}
-
-.popup-switch > span::after {
-  background: #fff;
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
-  content: "";
-  height: 19px;
-  left: 3px;
-  position: absolute;
-  top: 3px;
-  transition: transform 140ms ease;
-  width: 19px;
-}
-
-.popup-switch input:checked + span {
-  background: var(--success);
-}
-
-.popup-switch input:checked + span::after {
-  transform: translateX(19px);
 }
 
 .status-hero.online .status-dot {
@@ -148,6 +112,21 @@ body {
   padding: 6px 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.mode-grid.compact {
+  margin-top: 12px;
+}
+
+.mode-grid.compact > button {
+  align-items: center;
+  flex-direction: row;
+  min-height: 52px;
+  padding: 12px 14px;
+}
+
+.mode-grid.compact > button span {
+  font-size: 18px;
 }
 
 .popup-profiles {

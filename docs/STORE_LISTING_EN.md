@@ -18,14 +18,10 @@
 ClashFlow gives Chrome a focused, local-first dashboard for standard proxy
 profiles and domain routing.
 
-MULTIPLE SUBSCRIPTION SOURCES
-
-Add several provider URLs, update one or all sources, choose hourly, six-hour,
-daily, or manual refresh, and see compatible and unsupported node counts.
-
 SWITCH IN ONE CLICK
 
-Use the master switch or select a node from the compact popup or full dashboard.
+Move between Chrome's system settings, direct connection, and saved proxy
+profiles from a compact popup or full dashboard.
 
 STANDARD CHROME PROXY MODES
 
@@ -39,8 +35,8 @@ generates PAC rules locally in your browser.
 
 FLEXIBLE IMPORT AND BACKUP
 
-Import Clash YAML, Base64 subscription lists, proxy URLs, host/port lists, or a
-ClashFlow JSON backup. Exports remove usernames and passwords by default.
+Import proxy URLs, host/port lists, supported HTTP/SOCKS5 nodes from Clash YAML,
+or a ClashFlow JSON backup. Exports remove usernames and passwords by default.
 
 PRIVATE BY DESIGN
 
@@ -56,7 +52,6 @@ SUPPORTED
 - Inline and URL-based PAC profiles
 - Domain-based smart routing
 - Optional proxy authentication
-- Multiple subscription URLs with scheduled refresh
 - English and Simplified Chinese
 - Light and dark themes
 - Keyboard shortcut: Alt+Shift+C

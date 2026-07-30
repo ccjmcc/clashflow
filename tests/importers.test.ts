@@ -4,7 +4,6 @@ import {
   parseBackup,
   parseClashYaml,
   parseProxyLines,
-  parseSubscriptionPayload,
 } from "../src/importers";
 
 describe("profile importers", () => {
@@ -128,29 +127,5 @@ proxies:
     expect(() => parseProxyLines("x".repeat(1_000_001))).toThrow(
       "larger than 1 MB",
     );
-  });
-
-  it("decodes base64 subscriptions and counts unsupported nodes", () => {
-    const payload = [
-      "socks5://proxy.test:1080",
-      "vmess://unsupported",
-      "trojan://unsupported",
-    ].join("\n");
-    const encoded = btoa(payload);
-    expect(parseSubscriptionPayload(encoded)).toMatchObject({
-      compatibleCount: 1,
-      ignoredCount: 2,
-      format: "proxy-list",
-    });
-  });
-
-  it("reports compatible and ignored Clash YAML nodes", () => {
-    expect(
-      parseSubscriptionPayload(`
-proxies:
-  - { name: Web, type: http, server: web.test, port: 8080 }
-  - { name: Tunnel, type: vless, server: tunnel.test, port: 443 }
-`),
-    ).toMatchObject({ compatibleCount: 1, ignoredCount: 1 });
   });
 });

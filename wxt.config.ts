@@ -7,15 +7,9 @@ export default defineConfig({
     name: "__MSG_extName__",
     short_name: "__MSG_extShortName__",
     description: "__MSG_extDescription__",
-    version: "0.2.0",
+    version: "0.1.0",
     minimum_chrome_version: "121",
-    permissions: [
-      "alarms",
-      "proxy",
-      "storage",
-      "webRequest",
-      "webRequestAuthProvider",
-    ],
+    permissions: ["proxy", "storage", "webRequest", "webRequestAuthProvider"],
     optional_host_permissions: ["<all_urls>"],
     content_security_policy: {
       extension_pages: "script-src 'self'; object-src 'self';",

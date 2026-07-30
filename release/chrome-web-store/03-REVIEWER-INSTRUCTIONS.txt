@@ -1,4 +1,4 @@
-ClashFlow requires no account, payment, license, or reviewer credentials. A proxy provider subscription URL is optional; reviewers can test manual profiles without one.
+ClashFlow requires no account, payment, license, subscription, or reviewer credentials.
 
 Basic test:
 1. Install the extension and open the dashboard.

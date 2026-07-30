@@ -108,15 +108,6 @@ export const normalizeProfile = (profile: ProxyProfile): ProxyProfile => {
       ? profile.createdAt
       : Date.now(),
     updatedAt: Date.now(),
-    ...(profile.origin?.kind === "subscription" &&
-    typeof profile.origin.subscriptionId === "string"
-      ? {
-          origin: {
-            kind: "subscription" as const,
-            subscriptionId: profile.origin.subscriptionId.slice(0, 100),
-          },
-        }
-      : {}),
   };
 
   if (profile.kind === "fixed") {

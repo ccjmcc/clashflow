@@ -55,45 +55,12 @@ const parseProxyUrl = (value: string): ProxyEndpoint | null => {
   }
 };
 
-export interface SubscriptionParseResult {
-  profiles: ProxyProfile[];
-  compatibleCount: number;
-  ignoredCount: number;
-  format: "clash-yaml" | "proxy-list" | "clashflow-backup";
-}
-
-const decodeBase64Subscription = (value: string): string | null => {
-  const compact = value.replace(/\s/g, "");
-  if (
-    compact.length < 16 ||
-    compact.includes("://") ||
-    !/^[A-Za-z0-9+/_=-]+$/.test(compact)
-  ) {
-    return null;
-  }
-  try {
-    const normalized = compact.replace(/-/g, "+").replace(/_/g, "/");
-    const padded =
-      normalized + "=".repeat((4 - (normalized.length % 4 || 4)) % 4);
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (character) =>
-      character.charCodeAt(0),
-    );
-    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-    return decoded.includes("://") || decoded.includes("\n") ? decoded : null;
-  } catch {
-    return null;
-  }
-};
-
-const proxyLinesWithStats = (text: string): SubscriptionParseResult => {
+export const parseProxyLines = (text: string): ProxyProfile[] => {
   ensureImportSize(text);
-  const candidates = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"));
   const profiles: ProxyProfile[] = [];
-  for (const line of candidates) {
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
     const separator = line.indexOf("|");
     const label = separator > 0 ? line.slice(0, separator).trim() : "";
     const value = separator > 0 ? line.slice(separator + 1).trim() : line;
@@ -121,19 +88,9 @@ const proxyLinesWithStats = (text: string): SubscriptionParseResult => {
         ),
       );
     } catch {
-      // An invalid row is counted as ignored below.
+      // Skip invalid rows so one typo does not discard the entire import.
     }
   }
-  return {
-    profiles,
-    compatibleCount: profiles.length,
-    ignoredCount: Math.max(0, candidates.length - profiles.length),
-    format: "proxy-list",
-  };
-};
-
-export const parseProxyLines = (text: string): ProxyProfile[] => {
-  const { profiles } = proxyLinesWithStats(text);
   if (!profiles.length) {
     throw new Error(
       "No supported HTTP, HTTPS, SOCKS4 or SOCKS5 proxies were found.",
@@ -142,7 +99,7 @@ export const parseProxyLines = (text: string): ProxyProfile[] => {
   return profiles;
 };
 
-const clashYamlWithStats = (text: string): SubscriptionParseResult => {
+export const parseClashYaml = (text: string): ProxyProfile[] => {
   ensureImportSize(text);
   const document = parseYaml(text, {
     maxAliasCount: 20,
@@ -171,67 +128,20 @@ const clashYamlWithStats = (text: string): SubscriptionParseResult => {
       ...(proxy.username ? { username: String(proxy.username) } : {}),
       ...(proxy.password ? { password: String(proxy.password) } : {}),
     };
-    try {
-      profiles.push(
-        profileFromEndpoint(
-          endpoint,
-          String(proxy.name ?? `${scheme.toUpperCase()} proxy`),
-          profiles.length,
-        ),
-      );
-    } catch {
-      // Invalid supported nodes are counted as ignored.
-    }
+    profiles.push(
+      profileFromEndpoint(
+        endpoint,
+        String(proxy.name ?? `${scheme.toUpperCase()} proxy`),
+        profiles.length,
+      ),
+    );
   }
-  return {
-    profiles,
-    compatibleCount: profiles.length,
-    ignoredCount: Math.max(0, document.proxies.length - profiles.length),
-    format: "clash-yaml",
-  };
-};
-
-export const parseClashYaml = (text: string): ProxyProfile[] => {
-  const { profiles } = clashYamlWithStats(text);
   if (!profiles.length) {
     throw new Error(
       "This pure Chrome build can import Clash HTTP and SOCKS5 nodes. The YAML contains no supported nodes.",
     );
   }
   return profiles;
-};
-
-export const parseSubscriptionPayload = (
-  text: string,
-): SubscriptionParseResult => {
-  ensureImportSize(text);
-  const decoded = decodeBase64Subscription(text.trim());
-  const payload = (decoded ?? text).trim();
-  if (!payload) throw new Error("Subscription returned an empty response.");
-  if (payload.startsWith("{")) {
-    try {
-      const profiles = parseBackup(payload);
-      return {
-        profiles,
-        compatibleCount: profiles.length,
-        ignoredCount: 0,
-        format: "clashflow-backup",
-      };
-    } catch {
-      // Continue with the subscription formats below.
-    }
-  }
-  const result =
-    /(^|\n)\s*proxies\s*:/m.test(payload) ||
-    /(^|\n)\s*proxy-groups\s*:/m.test(payload)
-      ? clashYamlWithStats(payload)
-      : proxyLinesWithStats(payload);
-  if (!result.profiles.length) {
-    throw new Error(
-      "No Chrome-compatible HTTP, HTTPS, SOCKS4 or SOCKS5 nodes were found. VMess, VLESS, Trojan, Shadowsocks and Hysteria require a native Clash core.",
-    );
-  }
-  return result;
 };
 
 export const parseBackup = (text: string): ProxyProfile[] => {

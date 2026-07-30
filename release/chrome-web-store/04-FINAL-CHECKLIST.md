@@ -3,7 +3,7 @@
 ## 已由项目构建验证
 
 - [x] Manifest V3
-- [x] 版本 0.2.0
+- [x] 版本 0.1.0
 - [x] ZIP 根目录含 manifest.json
 - [x] 不含远程扩展代码
 - [x] 不含 sourcemap、测试账号或真实代理凭证

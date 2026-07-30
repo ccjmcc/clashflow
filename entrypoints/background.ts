@@ -1,4 +1,4 @@
-import { MAX_PROFILES, MAX_SUBSCRIPTIONS, STORAGE_KEY } from "../src/constants";
+import { MAX_PROFILES, STORAGE_KEY } from "../src/constants";
 import {
   applyProfile,
   getProfileCredentials,
@@ -11,22 +11,10 @@ import {
   saveState,
   upsertProfile,
 } from "../src/storage";
-import {
-  createSubscription,
-  fetchSubscription,
-  replaceSubscriptionProfiles,
-  subscriptionOriginPattern,
-} from "../src/subscriptions";
-import type {
-  AppState,
-  ProxySubscription,
-  RuntimeRequest,
-  RuntimeResponse,
-} from "../src/types";
+import type { AppState, RuntimeRequest, RuntimeResponse } from "../src/types";
 
 let cachedState: AppState | null = null;
 const authenticationAttempts = new Map<string, number>();
-const SUBSCRIPTION_ALARM = "clashflow-refresh-subscriptions";
 
 const refreshCache = async (): Promise<AppState> => {
   cachedState = await loadState();
@@ -60,112 +48,6 @@ const updateBadge = async (): Promise<void> => {
     return;
   }
   await chrome.action.setBadgeText({ text: "" });
-};
-
-const saveSubscriptionError = async (
-  state: AppState,
-  subscriptionId: string,
-  error: unknown,
-): Promise<AppState> => {
-  const message =
-    error instanceof Error ? error.message : "Subscription refresh failed.";
-  return saveState({
-    ...state,
-    subscriptions: state.subscriptions.map((subscription) =>
-      subscription.id === subscriptionId
-        ? { ...subscription, lastError: message.slice(0, 300) }
-        : subscription,
-    ),
-  });
-};
-
-const refreshSubscription = async (
-  subscriptionId: string,
-  throwOnError = true,
-): Promise<AppState> => {
-  let state = await loadState();
-  const subscription = state.subscriptions.find(
-    (candidate) => candidate.id === subscriptionId,
-  );
-  if (!subscription) throw new Error("Subscription not found.");
-  try {
-    const origin = subscriptionOriginPattern(subscription.url);
-    const allowed = await chrome.permissions.contains({ origins: [origin] });
-    if (!allowed) {
-      throw new Error(
-        "Access to this subscription domain is missing. Delete it and add it again to grant access.",
-      );
-    }
-    const result = await fetchSubscription(subscription);
-    const updatedSubscription: ProxySubscription = {
-      ...subscription,
-      compatibleCount: result.compatibleCount,
-      ignoredCount: result.ignoredCount,
-      lastUpdatedAt: Date.now(),
-      lastError: null,
-    };
-    const remainingCount = state.profiles.filter(
-      (profile) => profile.origin?.subscriptionId !== subscription.id,
-    ).length;
-    if (remainingCount + result.profiles.length > MAX_PROFILES) {
-      throw new Error(`ClashFlow supports up to ${MAX_PROFILES} nodes.`);
-    }
-    state = replaceSubscriptionProfiles(
-      state,
-      updatedSubscription,
-      result.profiles,
-    );
-    const active = state.profiles.find(
-      (profile) => profile.id === state.activeProfileId,
-    );
-    if (state.connectionMode === "profile" && !active) {
-      await chrome.proxy.settings.clear({ scope: "regular" });
-      state = {
-        ...state,
-        connectionMode: "system",
-        activeProfileId: null,
-      };
-      state = await saveState(state);
-    } else {
-      state = await saveState(state);
-      if (active && state.connectionMode === "profile") {
-        state = await applyProfile(active);
-      }
-    }
-    cachedState = state;
-    await updateBadge();
-    return state;
-  } catch (error) {
-    state = await saveSubscriptionError(state, subscriptionId, error);
-    cachedState = state;
-    if (throwOnError) throw error;
-    return state;
-  }
-};
-
-const refreshDueSubscriptions = async (): Promise<void> => {
-  const state = await loadState();
-  const now = Date.now();
-  for (const subscription of state.subscriptions) {
-    if (
-      subscription.refreshIntervalMinutes > 0 &&
-      (!subscription.lastUpdatedAt ||
-        now - subscription.lastUpdatedAt >=
-          subscription.refreshIntervalMinutes * 60_000)
-    ) {
-      await refreshSubscription(subscription.id, false);
-    }
-  }
-};
-
-const ensureSubscriptionAlarm = async (): Promise<void> => {
-  const existing = await chrome.alarms.get(SUBSCRIPTION_ALARM);
-  if (!existing) {
-    await chrome.alarms.create(SUBSCRIPTION_ALARM, {
-      delayInMinutes: 15,
-      periodInMinutes: 15,
-    });
-  }
 };
 
 const handleRequest = async (
@@ -234,88 +116,6 @@ const handleRequest = async (
         state = await saveState(state);
         break;
       }
-      case "ADD_SUBSCRIPTION": {
-        if (state.subscriptions.length >= MAX_SUBSCRIPTIONS) {
-          throw new Error(
-            `ClashFlow supports up to ${MAX_SUBSCRIPTIONS} subscriptions.`,
-          );
-        }
-        const subscription = createSubscription(
-          request.name,
-          request.url,
-          request.refreshIntervalMinutes,
-        );
-        state = await saveState({
-          ...state,
-          subscriptions: [subscription, ...state.subscriptions],
-        });
-        cachedState = state;
-        return {
-          ok: true,
-          result: await refreshSubscription(subscription.id),
-        };
-      }
-      case "REFRESH_SUBSCRIPTION":
-        return {
-          ok: true,
-          result: await refreshSubscription(request.subscriptionId),
-        };
-      case "REFRESH_ALL_SUBSCRIPTIONS":
-        for (const subscription of state.subscriptions) {
-          await refreshSubscription(subscription.id, false);
-        }
-        state = await loadState();
-        break;
-      case "DELETE_SUBSCRIPTION": {
-        const removedProfileIds = new Set(
-          state.profiles
-            .filter(
-              (profile) =>
-                profile.origin?.subscriptionId === request.subscriptionId,
-            )
-            .map((profile) => profile.id),
-        );
-        const activeRemoved =
-          state.activeProfileId !== null &&
-          removedProfileIds.has(state.activeProfileId);
-        if (activeRemoved) {
-          await chrome.proxy.settings.clear({ scope: "regular" });
-        }
-        state = await saveState({
-          ...state,
-          connectionMode: activeRemoved ? "system" : state.connectionMode,
-          activeProfileId: activeRemoved ? null : state.activeProfileId,
-          lastProfileId:
-            state.lastProfileId && removedProfileIds.has(state.lastProfileId)
-              ? null
-              : state.lastProfileId,
-          profiles: state.profiles.filter(
-            (profile) =>
-              profile.origin?.subscriptionId !== request.subscriptionId,
-          ),
-          subscriptions: state.subscriptions.filter(
-            (subscription) => subscription.id !== request.subscriptionId,
-          ),
-        });
-        break;
-      }
-      case "TOGGLE_PROXY":
-        if (!request.enabled) {
-          state = await setConnectionMode("system");
-          break;
-        }
-        if (state.connectionMode === "profile") break;
-        if (!state.lastProfileId) {
-          throw new Error("Choose a node before turning the proxy on.");
-        }
-        {
-          const profile = state.profiles.find(
-            (candidate) => candidate.id === state.lastProfileId,
-          );
-          if (!profile) throw new Error("The last proxy node is unavailable.");
-          state = await applyProfile(profile);
-        }
-        break;
       case "CLEAR_ALL_DATA":
         await chrome.proxy.settings.clear({ scope: "regular" });
         state = await clearState();
@@ -334,7 +134,6 @@ const handleRequest = async (
 
 export default defineBackground(() => {
   void refreshCache().then(updateBadge);
-  void ensureSubscriptionAlarm();
 
   chrome.runtime.onInstalled.addListener((details) => {
     if (details.reason === "install") void chrome.runtime.openOptionsPage();
@@ -343,11 +142,6 @@ export default defineBackground(() => {
 
   chrome.runtime.onStartup.addListener(() => {
     void refreshCache().then(updateBadge);
-    void ensureSubscriptionAlarm();
-  });
-
-  chrome.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === SUBSCRIPTION_ALARM) void refreshDueSubscriptions();
   });
 
   chrome.runtime.onMessage.addListener(

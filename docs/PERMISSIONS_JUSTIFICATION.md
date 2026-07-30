@@ -4,7 +4,7 @@
 
 ClashFlow's single purpose is to let users configure and switch Chrome's
 standard proxy modes and locally route domains through user-provided proxy
-profiles, including profiles downloaded from user-provided subscription URLs.
+profiles.
 
 ## Required permissions
 
@@ -15,14 +15,8 @@ fixed-server, or PAC configuration. This is the core product function.
 
 ### `storage`
 
-Stores profiles, subscription URLs and refresh status, routing rules, optional
-credentials, settings, active mode, and privacy-consent state locally in the
-user's Chrome profile.
-
-### `alarms`
-
-Runs a lightweight periodic check for subscription sources whose user-selected
-refresh interval has elapsed. It does not run analytics or background browsing.
+Stores profiles, routing rules, optional credentials, settings, active mode, and
+privacy-consent state locally in the user's Chrome profile.
 
 ### `webRequest`
 
@@ -36,18 +30,11 @@ and password from the active local profile.
 
 ## Optional host permission
 
-### Subscription provider domains
-
-When a user adds a subscription URL, ClashFlow requests access only to that
-URL's HTTP or HTTPS origin. This lets the background service worker fetch the
-provider's proxy list. The request happens directly between the user's browser
-and the chosen provider.
-
-### `<all_urls>` for proxy authentication
+### `<all_urls>`
 
 Chrome filters `onAuthRequired` events by host access, and a proxy challenge can
 occur while any website is loading. ClashFlow therefore requests optional
-access to all URLs only when the user selects a proxy username.
+access to all URLs only when the user saves or imports a proxy username.
 
 The permission is not requested for credential-free HTTP/HTTPS/SOCKS profiles,
 smart routing, or PAC-only use. When granted, it is used only for proxy

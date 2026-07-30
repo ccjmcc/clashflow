@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 const root = process.cwd();
-const version = "0.2.0";
+const version = "0.1.0";
 const sourceZip = join(root, ".output", `clashflow-${version}-chrome.zip`);
 const releaseRoot = join(root, "release", "chrome-web-store");
 const assetRoot = join(releaseRoot, "assets");
@@ -31,9 +31,9 @@ for (const filename of staticAssets) {
 }
 
 const screenshotFiles = [
-  "01-overview-1280x800.png",
-  "02-subscriptions-1280x800.png",
-  "03-nodes-1280x800.png",
+  "01-dashboard-1280x800.png",
+  "02-profiles-1280x800.png",
+  "03-profile-editor-1280x800.png",
   "04-import-export-1280x800.png",
   "05-settings-1280x800.png",
 ] as const;

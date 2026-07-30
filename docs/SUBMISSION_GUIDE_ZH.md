@@ -17,7 +17,7 @@
 ## 2. 新建项目并上传
 
 1. 点击 **New item / 新建项目**。
-2. 上传 `release/chrome-web-store/clashflow-0.2.0-chrome.zip`。
+2. 上传 `release/chrome-web-store/clashflow-0.1.0-chrome.zip`。
 3. 如果后台提示权限或 Manifest 问题，不要临时随意改申报；先核对
    `docs/PERMISSIONS_JUSTIFICATION.md` 和实际 ZIP 中的 `manifest.json`。
 
@@ -52,7 +52,7 @@
 ## 6. 提交前
 
 逐项完成 `release/chrome-web-store/04-FINAL-CHECKLIST.md`。重点检查隐私链接
-已公开、截图没有真实代理凭证、最终 ZIP 版本号为 0.2.0。
+已公开、截图没有真实代理凭证、最终 ZIP 版本号为 0.1.0。
 
 ## 7. 提交和审核
 

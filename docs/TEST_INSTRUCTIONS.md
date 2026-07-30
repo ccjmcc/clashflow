@@ -1,6 +1,6 @@
 # Reviewer and manual test instructions
 
-No account, payment, provider subscription URL, or license is required.
+No account, payment, proxy subscription, or license is required.
 
 ## Basic test without a real proxy
 

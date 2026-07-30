@@ -1,7 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { OptionsApp } from "../entrypoints/options/OptionsApp";
-import { PopupApp } from "../entrypoints/popup/PopupApp";
 import type {
   AppState,
   ProxyProfile,
@@ -10,7 +9,6 @@ import type {
 } from "../src/types";
 import "../entrypoints/shared.css";
 import "../entrypoints/options/options.css";
-import "../entrypoints/popup/popup.css";
 
 const now = Date.now();
 const profiles: ProxyProfile[] = [
@@ -27,7 +25,6 @@ const profiles: ProxyProfile[] = [
     bypassList: ["<local>", "localhost", "127.0.0.1", "::1"],
     createdAt: now,
     updatedAt: now,
-    origin: { kind: "subscription", subscriptionId: "provider-one" },
   },
   {
     id: "smart",
@@ -77,26 +74,12 @@ const profiles: ProxyProfile[] = [
 const language =
   new URLSearchParams(location.search).get("lang") === "zh" ? "zh" : "en";
 let state: AppState = {
-  schemaVersion: 2,
+  schemaVersion: 1,
   privacyAccepted: true,
   connectionMode: "profile",
   activeProfileId: "work",
   lastProfileId: "work",
   profiles,
-  subscriptions: [
-    {
-      id: "provider-one",
-      name: "Example Airport",
-      url: "https://subscribe.example/client?token=preview",
-      refreshIntervalMinutes: 360,
-      profileIds: ["work"],
-      compatibleCount: 3,
-      ignoredCount: 18,
-      lastUpdatedAt: now - 12 * 60_000,
-      lastError: null,
-      createdAt: now - 86_400_000,
-    },
-  ],
   settings: {
     language,
     theme: "light",
@@ -141,15 +124,6 @@ const respond = async (request: RuntimeRequest) => {
     case "SET_SYSTEM":
       state = { ...state, connectionMode: "system", activeProfileId: null };
       break;
-    case "TOGGLE_PROXY":
-      state = request.enabled
-        ? {
-            ...state,
-            connectionMode: "profile",
-            activeProfileId: state.lastProfileId,
-          }
-        : { ...state, connectionMode: "system", activeProfileId: null };
-      break;
     case "UPSERT_PROFILE": {
       const withoutCurrent = state.profiles.filter(
         (profile) => profile.id !== request.profile.id,
@@ -168,48 +142,6 @@ const respond = async (request: RuntimeRequest) => {
     case "IMPORT_PROFILES":
       state = { ...state, profiles: [...request.profiles, ...state.profiles] };
       break;
-    case "ADD_SUBSCRIPTION":
-      state = {
-        ...state,
-        subscriptions: [
-          {
-            id: "preview-new",
-            name: request.name || "New provider",
-            url: request.url,
-            refreshIntervalMinutes: request.refreshIntervalMinutes,
-            profileIds: [],
-            compatibleCount: 0,
-            ignoredCount: 0,
-            lastUpdatedAt: Date.now(),
-            lastError: null,
-            createdAt: Date.now(),
-          },
-          ...state.subscriptions,
-        ],
-      };
-      break;
-    case "REFRESH_SUBSCRIPTION":
-    case "REFRESH_ALL_SUBSCRIPTIONS":
-      state = {
-        ...state,
-        subscriptions: state.subscriptions.map((item) => ({
-          ...item,
-          lastUpdatedAt: Date.now(),
-          lastError: null,
-        })),
-      };
-      break;
-    case "DELETE_SUBSCRIPTION":
-      state = {
-        ...state,
-        subscriptions: state.subscriptions.filter(
-          (item) => item.id !== request.subscriptionId,
-        ),
-        profiles: state.profiles.filter(
-          (item) => item.origin?.subscriptionId !== request.subscriptionId,
-        ),
-      };
-      break;
     case "UPDATE_SETTINGS":
       state = {
         ...state,
@@ -225,7 +157,6 @@ const respond = async (request: RuntimeRequest) => {
         connectionMode: "system",
         activeProfileId: null,
         profiles: [],
-        subscriptions: [],
       };
       break;
   }
@@ -236,7 +167,7 @@ globalThis.chrome = {
   runtime: {
     sendMessage: respond,
     openOptionsPage: async () => undefined,
-    getManifest: () => ({ version: "0.2.0" }),
+    getManifest: () => ({ version: "0.1.0" }),
   },
   permissions: {
     contains: async () => true,
@@ -244,9 +175,8 @@ globalThis.chrome = {
   },
 } as unknown as typeof chrome;
 
-const previewView = new URLSearchParams(location.search).get("view");
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    {previewView === "popup" ? <PopupApp /> : <OptionsApp />}
+    <OptionsApp />
   </React.StrictMode>,
 );

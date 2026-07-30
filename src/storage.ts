@@ -1,5 +1,5 @@
 import { defaultState, MAX_PROFILES, STORAGE_KEY } from "./constants";
-import type { AppState, ProxyProfile, ProxySubscription } from "./types";
+import type { AppState, ProxyProfile } from "./types";
 import { normalizeProfile } from "./validation";
 
 const normalizeState = (value: unknown): AppState => {
@@ -21,56 +21,8 @@ const normalizeState = (value: unknown): AppState => {
   const activeExists = profiles.some(
     (profile) => profile.id === raw.activeProfileId,
   );
-  const subscriptions = Array.isArray(raw.subscriptions)
-    ? raw.subscriptions
-        .slice(0, 20)
-        .map((item): ProxySubscription | null => {
-          if (!item || typeof item !== "object") return null;
-          const subscription = item as Partial<ProxySubscription>;
-          try {
-            const url = new URL(subscription.url ?? "");
-            if (!["http:", "https:"].includes(url.protocol)) return null;
-            return {
-              id: String(subscription.id ?? "").slice(0, 100),
-              name:
-                String(subscription.name ?? "")
-                  .trim()
-                  .slice(0, 80) || url.hostname,
-              url: url.toString(),
-              refreshIntervalMinutes: [0, 60, 360, 1440].includes(
-                Number(subscription.refreshIntervalMinutes),
-              )
-                ? Number(subscription.refreshIntervalMinutes)
-                : 360,
-              profileIds: Array.isArray(subscription.profileIds)
-                ? subscription.profileIds
-                    .filter((id): id is string => typeof id === "string")
-                    .slice(0, 500)
-                : [],
-              compatibleCount: Math.max(
-                0,
-                Number(subscription.compatibleCount) || 0,
-              ),
-              ignoredCount: Math.max(0, Number(subscription.ignoredCount) || 0),
-              lastUpdatedAt: Number.isFinite(subscription.lastUpdatedAt)
-                ? Number(subscription.lastUpdatedAt)
-                : null,
-              lastError:
-                typeof subscription.lastError === "string"
-                  ? subscription.lastError.slice(0, 300)
-                  : null,
-              createdAt: Number.isFinite(subscription.createdAt)
-                ? Number(subscription.createdAt)
-                : Date.now(),
-            };
-          } catch {
-            return null;
-          }
-        })
-        .filter((item): item is ProxySubscription => Boolean(item?.id))
-    : [];
   return {
-    schemaVersion: 2,
+    schemaVersion: 1,
     privacyAccepted: Boolean(raw.privacyAccepted),
     connectionMode:
       raw.connectionMode === "direct" || raw.connectionMode === "profile"
@@ -81,7 +33,6 @@ const normalizeState = (value: unknown): AppState => {
       ? (raw.lastProfileId ?? null)
       : null,
     profiles,
-    subscriptions,
     settings: {
       language: raw.settings?.language === "zh" ? "zh" : "en",
       theme:

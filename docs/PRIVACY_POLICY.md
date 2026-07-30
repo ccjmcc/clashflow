@@ -21,7 +21,6 @@ developer. ClashFlow does not sell user data.
 ClashFlow can store the following in `chrome.storage.local`:
 
 - proxy profile names, protocols, hosts, ports, and colors;
-- subscription names, URLs, refresh schedules, and update status;
 - bypass lists, domain-routing rules, PAC scripts, and PAC URLs;
 - optional proxy usernames and passwords entered or imported by the user;
 - interface language, theme, connection mode, and privacy-consent state.
@@ -45,17 +44,11 @@ configured.
 
 ## PAC URLs and network providers
 
-When the user adds or refreshes a subscription, ClashFlow contacts that exact
-URL to download its proxy list. Subscription URLs can contain provider account
-tokens. ClashFlow stores them locally, sends them only to the selected provider,
-and does not send them to the developer. Chrome asks the user to grant access to
-that provider's domain before the first request.
-
 If the user configures a PAC URL, Chrome may contact that URL to retrieve the
 PAC file. If the user activates a proxy, browsing traffic is sent to the proxy
-server chosen by the user. Subscription providers, proxy servers, and PAC hosts
-are independent services with their own privacy practices. ClashFlow does not
-provide, endorse, monitor, or control them.
+server chosen by the user. Those services are independent of ClashFlow and may
+have their own privacy practices. ClashFlow does not provide, endorse, monitor,
+or control proxy servers or PAC hosts.
 
 ## Data sharing, sale, and secondary use
 
