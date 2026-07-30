@@ -1,10 +1,10 @@
 # ClashFlow 上架包：从这里开始
 
-这是 Chrome Web Store 0.1.0 的完整提交资料。
+这是 Chrome Web Store 0.2.1 的完整提交资料。
 
 ## 需要上传的扩展
 
-`clashflow-0.1.0-chrome.zip`
+`clashflow-0.2.1-chrome.zip`
 
 不要上传源码目录，也不要解压后重新压缩。ZIP 根目录已经是 `manifest.json`。
 

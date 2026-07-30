@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { openDashboard, sendRequest } from "../../src/api";
+import { ensureProxyAuthPermission } from "../../src/auth-permission";
 import { getTranslations } from "../../src/i18n";
 import type { AppState, ProxyStatus } from "../../src/types";
 
@@ -41,6 +42,28 @@ export function PopupApp() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const activateProfile = async (profileId: string) => {
+    const profile = state?.profiles.find(
+      (candidate) => candidate.id === profileId,
+    );
+    if (profile && state) {
+      await ensureProxyAuthPermission([profile], state.settings.language);
+    }
+    return sendRequest({ type: "ACTIVATE_PROFILE", profileId });
+  };
+
+  const toggleProxy = async (enabled: boolean) => {
+    if (enabled && state?.lastProfileId) {
+      const profile = state.profiles.find(
+        (candidate) => candidate.id === state.lastProfileId,
+      );
+      if (profile) {
+        await ensureProxyAuthPermission([profile], state.settings.language);
+      }
+    }
+    return sendRequest({ type: "TOGGLE_PROXY", enabled });
   };
 
   if (!state || !status) {
@@ -110,29 +133,24 @@ export function PopupApp() {
         {state.connectionMode === "profile" && (
           <span className="active-chip">{status.activeProfileName}</span>
         )}
+        <label className="popup-switch">
+          <input
+            type="checkbox"
+            aria-label={
+              state.settings.language === "zh" ? "代理开关" : "Proxy switch"
+            }
+            checked={state.connectionMode === "profile"}
+            disabled={busy || conflict}
+            onChange={(event) =>
+              void run(() => toggleProxy(event.target.checked))
+            }
+          />
+          <span />
+        </label>
       </section>
 
       {conflict && <p className="error-banner">{t.managedByOther}</p>}
       {error && <p className="error-banner">{error}</p>}
-
-      <section className="mode-grid compact">
-        <button
-          className={state.connectionMode === "system" ? "selected" : ""}
-          disabled={busy || conflict}
-          onClick={() => void run(() => sendRequest({ type: "SET_SYSTEM" }))}
-        >
-          <span>◌</span>
-          <strong>{t.system}</strong>
-        </button>
-        <button
-          className={state.connectionMode === "direct" ? "selected" : ""}
-          disabled={busy || conflict}
-          onClick={() => void run(() => sendRequest({ type: "SET_DIRECT" }))}
-        >
-          <span>→</span>
-          <strong>{t.direct}</strong>
-        </button>
-      </section>
 
       <section className="popup-profiles">
         <div className="section-heading">
@@ -148,14 +166,7 @@ export function PopupApp() {
                 key={profile.id}
                 disabled={busy || conflict}
                 className={state.activeProfileId === profile.id ? "active" : ""}
-                onClick={() =>
-                  void run(() =>
-                    sendRequest({
-                      type: "ACTIVATE_PROFILE",
-                      profileId: profile.id,
-                    }),
-                  )
-                }
+                onClick={() => void run(() => activateProfile(profile.id))}
               >
                 <span
                   className="profile-color"

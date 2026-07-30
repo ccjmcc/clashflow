@@ -1,24 +1,24 @@
 :root {
   color-scheme: light;
-  --bg: #f4f5fa;
-  --surface: rgba(255, 255, 255, 0.88);
+  --bg: #f4f5f7;
+  --surface: #ffffff;
   --surface-solid: #ffffff;
-  --surface-raised: #f9f9fc;
-  --text: #181725;
-  --muted: #6f6d7e;
-  --line: #e7e5ed;
-  --primary: #6656e8;
-  --primary-hover: #5748d2;
-  --primary-soft: #eeecff;
-  --accent: #27c6a2;
+  --surface-raised: #f7f8fa;
+  --text: #20242b;
+  --muted: #6c7480;
+  --line: #e1e4e8;
+  --primary: #315f8f;
+  --primary-hover: #274f79;
+  --primary-soft: #e8f0f8;
+  --accent: #2c9b63;
   --danger: #cc3d5a;
   --danger-soft: #fff0f3;
   --success: #178b68;
   --success-soft: #eafaf5;
-  --shadow: 0 18px 50px rgba(44, 38, 80, 0.08);
-  --radius-lg: 24px;
-  --radius-md: 16px;
-  --radius-sm: 11px;
+  --shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+  --radius-lg: 9px;
+  --radius-md: 7px;
+  --radius-sm: 5px;
   font-family:
     Inter,
     ui-sans-serif,
@@ -33,16 +33,16 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #111019;
-  --surface: rgba(29, 27, 42, 0.9);
-  --surface-solid: #1d1b2a;
-  --surface-raised: #242132;
-  --text: #f4f2fb;
-  --muted: #aaa6bc;
-  --line: #343044;
-  --primary: #8b7df4;
-  --primary-hover: #a095f7;
-  --primary-soft: #2b2747;
+  --bg: #171a1f;
+  --surface: #20242b;
+  --surface-solid: #20242b;
+  --surface-raised: #282d35;
+  --text: #eef1f4;
+  --muted: #9aa3ad;
+  --line: #373d46;
+  --primary: #72a7d9;
+  --primary-hover: #8db9e1;
+  --primary-soft: #263b50;
   --danger: #ff6f8d;
   --danger-soft: #3b202b;
   --success: #52d6af;
@@ -53,16 +53,16 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #111019;
-    --surface: rgba(29, 27, 42, 0.9);
-    --surface-solid: #1d1b2a;
-    --surface-raised: #242132;
-    --text: #f4f2fb;
-    --muted: #aaa6bc;
-    --line: #343044;
-    --primary: #8b7df4;
-    --primary-hover: #a095f7;
-    --primary-soft: #2b2747;
+    --bg: #171a1f;
+    --surface: #20242b;
+    --surface-solid: #20242b;
+    --surface-raised: #282d35;
+    --text: #eef1f4;
+    --muted: #9aa3ad;
+    --line: #373d46;
+    --primary: #72a7d9;
+    --primary-hover: #8db9e1;
+    --primary-soft: #263b50;
     --danger: #ff6f8d;
     --danger-soft: #3b202b;
     --success: #52d6af;
@@ -128,7 +128,7 @@ p {
 .danger-button,
 .button-link {
   align-items: center;
-  border-radius: 11px;
+  border-radius: 5px;
   display: inline-flex;
   font-size: 13px;
   font-weight: 700;
@@ -191,7 +191,7 @@ p {
   align-items: center;
   background: var(--surface-raised);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 5px;
   color: var(--muted);
   display: inline-flex;
   font-size: 18px;
@@ -327,7 +327,7 @@ select,
 textarea {
   background: var(--surface-raised);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 5px;
   outline: 0;
   padding: 11px 12px;
   transition:

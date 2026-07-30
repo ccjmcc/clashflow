@@ -83,6 +83,7 @@ export type RuntimeRequest =
   | { type: "ACTIVATE_PROFILE"; profileId: string }
   | { type: "SET_DIRECT" }
   | { type: "SET_SYSTEM" }
+  | { type: "TOGGLE_PROXY"; enabled: boolean }
   | { type: "IMPORT_PROFILES"; profiles: ProxyProfile[] }
   | { type: "CLEAR_ALL_DATA" };
 

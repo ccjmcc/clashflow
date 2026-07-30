@@ -13,14 +13,19 @@ import type {
 } from "../../src/types";
 import { ProfileEditor } from "./ProfileEditor";
 
-type Section = "dashboard" | "profiles" | "import" | "settings";
+type Section = "overview" | "proxies" | "import" | "settings";
 
 const initialSection = (): Section => {
   const hash = location.hash.slice(1);
-  return hash === "profiles" || hash === "import" || hash === "settings"
+  return hash === "proxies" || hash === "import" || hash === "settings"
     ? hash
-    : "dashboard";
+    : "overview";
 };
+
+const profileDescription = (profile: ProxyProfile, pacScript: string) =>
+  profile.kind === "pac"
+    ? `PAC · ${profile.source === "url" ? profile.url : pacScript}`
+    : `${profile.endpoint.scheme.toUpperCase()} · ${profile.endpoint.host}:${profile.endpoint.port}`;
 
 export function OptionsApp() {
   const [state, setState] = useState<AppState | null>(null);
@@ -33,10 +38,9 @@ export function OptionsApp() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const t = useMemo(
-    () => getTranslations(state?.settings.language ?? "en"),
-    [state?.settings.language],
-  );
+  const language = state?.settings.language ?? "en";
+  const isZh = language === "zh";
+  const t = useMemo(() => getTranslations(language), [language]);
 
   const refresh = async () => {
     const [nextState, nextStatus] = await Promise.all([
@@ -45,8 +49,7 @@ export function OptionsApp() {
     ]);
     setState(nextState);
     setStatus(nextStatus);
-    const theme = nextState.settings.theme;
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = nextState.settings.theme;
     document.documentElement.lang =
       nextState.settings.language === "zh" ? "zh-CN" : "en";
   };
@@ -59,7 +62,7 @@ export function OptionsApp() {
 
   const run = async <T,>(
     action: () => Promise<T>,
-    successMessage?: string,
+    message?: string,
   ): Promise<T | undefined> => {
     setBusy(true);
     setError("");
@@ -67,7 +70,7 @@ export function OptionsApp() {
     try {
       const result = await action();
       await refresh();
-      if (successMessage) setNotice(successMessage);
+      if (message) setNotice(message);
       return result;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t.error);
@@ -77,74 +80,108 @@ export function OptionsApp() {
     }
   };
 
-  const updateSettings = async (settings: Partial<AppSettings>) => {
-    await run(
-      () => sendRequest({ type: "UPDATE_SETTINGS", settings }),
-      t.saved,
-    );
-  };
-
-  if (!state || !status) {
+  if (!state || !status)
     return <main className="options-loading">ClashFlow</main>;
-  }
 
   const conflict =
     status.levelOfControl === "not_controllable" ||
     status.levelOfControl === "controlled_by_other_extensions";
+  const enabled = state.connectionMode === "profile";
+  const activeProfile = state.profiles.find(
+    (profile) => profile.id === state.activeProfileId,
+  );
 
-  const navItems: Array<[Section, string, string]> = [
-    ["dashboard", "◈", t.dashboard],
-    ["profiles", "▦", t.profiles],
-    ["import", "⇄", t.importExport],
-    ["settings", "⚙", t.settings],
-  ];
+  const navigate = (next: Section) => {
+    history.replaceState(null, "", `#${next}`);
+    setSection(next);
+  };
 
-  const activate = async (profileId: string) => {
+  const activate = async (profile: ProxyProfile) => {
+    try {
+      await ensureProxyAuthPermission([profile], language);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t.error);
+      return;
+    }
     await run(
-      () => sendRequest({ type: "ACTIVATE_PROFILE", profileId }),
+      () => sendRequest({ type: "ACTIVATE_PROFILE", profileId: profile.id }),
       t.switched,
+    );
+  };
+
+  const toggle = async (nextEnabled: boolean) => {
+    if (nextEnabled && state.lastProfileId) {
+      const lastProfile = state.profiles.find(
+        (profile) => profile.id === state.lastProfileId,
+      );
+      if (lastProfile) {
+        try {
+          await ensureProxyAuthPermission([lastProfile], language);
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : t.error);
+          return;
+        }
+      }
+    }
+    await run(
+      () => sendRequest({ type: "TOGGLE_PROXY", enabled: nextEnabled }),
+      nextEnabled
+        ? isZh
+          ? "代理已开启"
+          : "Proxy enabled"
+        : isZh
+          ? "代理已关闭"
+          : "Proxy disabled",
     );
   };
 
   const saveProfile = async (profile: ProxyProfile) => {
     const result = await run(async () => {
-      await ensureProxyAuthPermission([profile], state.settings.language);
+      await ensureProxyAuthPermission([profile], language);
       return sendRequest({ type: "UPSERT_PROFILE", profile });
     }, t.saved);
     if (result) setEditing(undefined);
   };
 
   const deleteProfile = async (profile: ProxyProfile) => {
-    if (!window.confirm(t.confirmDelete)) return;
+    if (!confirm(t.confirmDelete)) return;
     await run(
-      () =>
-        sendRequest({
-          type: "DELETE_PROFILE",
-          profileId: profile.id,
-        }),
+      () => sendRequest({ type: "DELETE_PROFILE", profileId: profile.id }),
       t.deleted,
     );
   };
 
-  const importProfiles = async (text: string) => {
-    const profiles = detectAndParseImport(text);
+  const importProfiles = async () => {
+    let profiles: ProxyProfile[];
+    try {
+      profiles = detectAndParseImport(importText);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t.error);
+      return;
+    }
     const result = await run(async () => {
-      await ensureProxyAuthPermission(profiles, state.settings.language);
+      await ensureProxyAuthPermission(profiles, language);
       return sendRequest({ type: "IMPORT_PROFILES", profiles });
     }, `${profiles.length} ${t.imported}`);
     if (result) {
       setImportText("");
-      setSection("profiles");
+      navigate("proxies");
     }
   };
 
-  const exportBackup = () => {
-    const backup = createBackup(state, includeSecrets);
-    downloadTextFile(
-      `clashflow-backup-${new Date().toISOString().slice(0, 10)}.json`,
-      JSON.stringify(backup, null, 2),
-    );
+  const sectionTitle: Record<Section, string> = {
+    overview: isZh ? "概览" : "Overview",
+    proxies: isZh ? "代理" : "Proxies",
+    import: isZh ? "导入与备份" : "Import & backup",
+    settings: t.settings,
   };
+
+  const navItems: Array<[Section, string, string]> = [
+    ["overview", "⌂", isZh ? "概览" : "Overview"],
+    ["proxies", "◉", isZh ? "代理" : "Proxies"],
+    ["import", "⇩", isZh ? "导入与备份" : "Import & backup"],
+    ["settings", "⚙", t.settings],
+  ];
 
   return (
     <div className="options-shell">
@@ -153,31 +190,27 @@ export function OptionsApp() {
           <img src="/icons/icon-48.png" alt="" />
           <div>
             <strong>ClashFlow</strong>
-            <span>{t.tagline}</span>
+            <span>{isZh ? "Chrome 代理开关" : "Chrome proxy switcher"}</span>
           </div>
         </div>
-        <nav>
+        <nav aria-label={isZh ? "主导航" : "Main navigation"}>
           {navItems.map(([id, icon, label]) => (
             <button
               key={id}
               className={section === id ? "active" : ""}
-              onClick={() => {
-                history.replaceState(null, "", `#${id}`);
-                setSection(id);
-              }}
+              onClick={() => navigate(id)}
             >
-              <span>{icon}</span>
+              <span aria-hidden="true">{icon}</span>
               {label}
             </button>
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <span className="privacy-pill">● {t.localOnly}</span>
+          <span>
+            {isZh ? "配置仅保存在本机" : "Settings stay on this device"}
+          </span>
           <a href="https://www.easytool.me/clashflow/" target="_blank">
             {t.support}
-          </a>
-          <a href="https://www.easytool.me/clashflow/privacy/" target="_blank">
-            {t.privacyPolicy}
           </a>
           <small>v{chrome.runtime.getManifest().version}</small>
         </div>
@@ -186,232 +219,169 @@ export function OptionsApp() {
       <main className="options-main">
         <header className="topbar">
           <div>
-            <span className="eyebrow">CLASHFLOW</span>
-            <h1>
-              {section === "dashboard"
-                ? t.dashboard
-                : section === "profiles"
-                  ? t.profiles
-                  : section === "import"
-                    ? t.importExport
-                    : t.settings}
-            </h1>
+            <h1>{sectionTitle[section]}</h1>
+            <p>
+              {state.profiles.length} {isZh ? "个已保存代理" : "saved proxies"}
+            </p>
           </div>
-          <div
-            className={`connection-pill ${state.connectionMode === "profile" ? "online" : ""}`}
-          >
-            <span />
-            {state.connectionMode === "profile"
-              ? `${t.connected} · ${status.activeProfileName}`
-              : state.connectionMode === "direct"
-                ? t.direct
-                : t.disconnected}
+          <div className="master-control">
+            <div>
+              <strong>{isZh ? "代理" : "Proxy"}</strong>
+              <span>
+                {enabled
+                  ? (activeProfile?.name ?? t.connected)
+                  : isZh
+                    ? "已关闭"
+                    : "Off"}
+              </span>
+            </div>
+            <label className="switch">
+              <input
+                type="checkbox"
+                aria-label={isZh ? "代理开关" : "Proxy switch"}
+                checked={enabled}
+                disabled={busy || conflict}
+                onChange={(event) => void toggle(event.target.checked)}
+              />
+              <span />
+            </label>
           </div>
         </header>
 
-        {error && <p className="error-banner global-message">{error}</p>}
-        {notice && <p className="success-banner global-message">{notice}</p>}
-        {conflict && <p className="error-banner">{t.managedByOther}</p>}
+        {error && <p className="message error-banner">{error}</p>}
+        {notice && <p className="message success-banner">{notice}</p>}
+        {conflict && <p className="message error-banner">{t.managedByOther}</p>}
 
-        {section === "dashboard" && (
+        {section === "overview" && (
           <div className="dashboard-grid">
-            <section className="hero-card">
-              <div>
-                <span className="eyebrow">{t.connection}</span>
-                <h2>
-                  {state.connectionMode === "profile"
-                    ? t.connected
-                    : state.connectionMode === "direct"
-                      ? t.direct
-                      : t.system}
-                </h2>
-                <p>
-                  {state.connectionMode === "profile"
-                    ? status.activeProfileName
-                    : state.connectionMode === "direct"
-                      ? t.directDescription
-                      : t.systemDescription}
-                </p>
+            <section className="panel connection-panel">
+              <div className={`connection-state ${enabled ? "on" : ""}`}>
+                <span className="state-dot" />
+                <div>
+                  <h2>
+                    {enabled
+                      ? isZh
+                        ? "代理运行中"
+                        : "Proxy is running"
+                      : isZh
+                        ? "代理已关闭"
+                        : "Proxy is off"}
+                  </h2>
+                  <p>
+                    {activeProfile
+                      ? profileDescription(activeProfile, t.pacScript)
+                      : isZh
+                        ? "Chrome 当前跟随系统网络设置"
+                        : "Chrome is using system network settings"}
+                  </p>
+                </div>
               </div>
-              <div className="orb">
-                <span>{state.connectionMode === "profile" ? "ON" : "OFF"}</span>
-              </div>
+              <button
+                className={enabled ? "danger-outline" : "primary"}
+                disabled={
+                  busy || conflict || (!enabled && !state.lastProfileId)
+                }
+                onClick={() => void toggle(!enabled)}
+              >
+                {enabled
+                  ? isZh
+                    ? "关闭代理"
+                    : "Turn off"
+                  : isZh
+                    ? "开启代理"
+                    : "Turn on"}
+              </button>
             </section>
 
-            <section className="panel mode-panel">
-              <div className="section-heading">
-                <div>
-                  <span className="eyebrow">{t.chromeControl}</span>
-                  <h2>{t.switchTo}</h2>
-                </div>
-              </div>
-              <div className="mode-grid">
-                <button
-                  className={
-                    state.connectionMode === "system" ? "selected" : ""
-                  }
-                  disabled={busy || conflict}
-                  onClick={() =>
-                    void run(
-                      () => sendRequest({ type: "SET_SYSTEM" }),
-                      t.switched,
-                    )
-                  }
-                >
-                  <span className="mode-icon">◌</span>
-                  <strong>{t.system}</strong>
-                  <small>{t.systemDescription}</small>
-                </button>
-                <button
-                  className={
-                    state.connectionMode === "direct" ? "selected" : ""
-                  }
-                  disabled={busy || conflict}
-                  onClick={() =>
-                    void run(
-                      () => sendRequest({ type: "SET_DIRECT" }),
-                      t.switched,
-                    )
-                  }
-                >
-                  <span className="mode-icon">→</span>
-                  <strong>{t.direct}</strong>
-                  <small>{t.directDescription}</small>
-                </button>
-              </div>
+            <section className="panel quick-add">
+              <strong>{isZh ? "添加代理" : "Add proxy"}</strong>
+              <p>
+                {isZh
+                  ? "输入服务器地址和端口即可"
+                  : "Enter a server address and port"}
+              </p>
+              <button className="primary" onClick={() => setEditing(null)}>
+                + {isZh ? "新建代理" : "New proxy"}
+              </button>
             </section>
 
-            <section className="panel dashboard-profiles">
+            <section className="panel proxy-panel">
               <div className="section-heading">
                 <div>
-                  <span className="eyebrow">{t.profiles}</span>
-                  <h2>{t.activeProfile}</h2>
+                  <h2>{isZh ? "选择代理" : "Choose a proxy"}</h2>
+                  <p>
+                    {isZh ? "点击连接后立即切换" : "Connect with one click"}
+                  </p>
                 </div>
                 <button
-                  className="primary"
-                  onClick={() => {
-                    setSection("profiles");
-                    setEditing(null);
-                  }}
+                  className="text-button"
+                  onClick={() => navigate("proxies")}
                 >
-                  + {t.newProfile}
+                  {isZh ? "管理" : "Manage"} →
                 </button>
               </div>
-              {state.profiles.length ? (
-                <div className="profile-grid">
-                  {state.profiles.slice(0, 4).map((profile) => (
-                    <ProfileCard
-                      key={profile.id}
-                      profile={profile}
-                      active={state.activeProfileId === profile.id}
-                      disabled={busy || conflict}
-                      language={state.settings.language}
-                      onActivate={() => void activate(profile.id)}
-                      onEdit={() => {
-                        setSection("profiles");
-                        setEditing(profile);
-                      }}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <button
-                  className="large-empty"
-                  onClick={() => {
-                    setSection("profiles");
-                    setEditing(null);
-                  }}
-                >
-                  <span>＋</span>
-                  <strong>{t.addFirstProfile}</strong>
-                  <small>HTTP · HTTPS · SOCKS4 · SOCKS5 · PAC</small>
+              <ProxyList
+                profiles={state.profiles.slice(0, 8)}
+                activeId={state.activeProfileId}
+                busy={busy || conflict}
+                isZh={isZh}
+                pacScript={t.pacScript}
+                onActivate={activate}
+              />
+              {!state.profiles.length && (
+                <button className="empty-row" onClick={() => setEditing(null)}>
+                  {isZh
+                    ? "还没有代理，点击添加"
+                    : "No proxies yet. Add one to get started."}
                 </button>
               )}
             </section>
 
-            <section className="panel info-panel">
-              <div>
-                <span className="info-icon">◇</span>
-                <div>
-                  <h3>{t.limitationTitle}</h3>
-                  <p>{t.limitationBody}</p>
-                </div>
-              </div>
+            <section className="panel support-note">
+              <strong>{isZh ? "支持的协议" : "Supported protocols"}</strong>
+              <span>HTTP · HTTPS · SOCKS4 · SOCKS5 · PAC</span>
+              <p>
+                {isZh
+                  ? "这是 Chrome 原生代理开关，不运行 VMess、VLESS、Trojan 等 Clash 内核协议。"
+                  : "This uses Chrome's native proxy settings and does not run VMess, VLESS, Trojan, or other native-core protocols."}
+              </p>
             </section>
           </div>
         )}
 
-        {section === "profiles" && (
+        {section === "proxies" && (
           <section className="panel">
             <div className="section-heading">
               <div>
-                <span className="eyebrow">{t.profiles}</span>
                 <h2>
-                  {state.profiles.length} {t.profileCount}
+                  {state.profiles.length} {isZh ? "个代理" : "proxies"}
                 </h2>
+                <p>HTTP · HTTPS · SOCKS4 · SOCKS5 · PAC</p>
               </div>
               <button className="primary" onClick={() => setEditing(null)}>
-                + {t.newProfile}
+                + {isZh ? "添加代理" : "Add proxy"}
               </button>
             </div>
-            {state.profiles.length ? (
-              <div className="profile-table">
-                {state.profiles.map((profile) => (
-                  <div className="profile-row" key={profile.id}>
-                    <span
-                      className="profile-color large"
-                      style={{ background: profile.color }}
-                    />
-                    <div className="profile-details">
-                      <strong>{profile.name}</strong>
-                      <span>
-                        {profile.kind === "pac"
-                          ? `PAC · ${profile.source === "url" ? profile.url : t.pacScript}`
-                          : `${profile.endpoint.scheme.toUpperCase()} · ${profile.endpoint.host}:${profile.endpoint.port}`}
-                      </span>
-                    </div>
-                    <span className="kind-badge">
-                      {profile.kind === "fixed"
-                        ? t.fixedProxy
-                        : profile.kind === "smart"
-                          ? t.smartRouting
-                          : t.pacProfile}
-                    </span>
-                    <div className="row-actions">
-                      <button
-                        className={
-                          state.activeProfileId === profile.id
-                            ? "secondary active"
-                            : "secondary"
-                        }
-                        disabled={busy || conflict}
-                        onClick={() => void activate(profile.id)}
-                      >
-                        {state.activeProfileId === profile.id
-                          ? `✓ ${t.current}`
-                          : t.activate}
-                      </button>
-                      <button
-                        className="ghost"
-                        onClick={() => setEditing(profile)}
-                      >
-                        {t.edit}
-                      </button>
-                      <button
-                        className="ghost danger"
-                        onClick={() => void deleteProfile(profile)}
-                      >
-                        {t.delete}
-                      </button>
-                    </div>
-                  </div>
-                ))}
+            <ProxyList
+              profiles={state.profiles}
+              activeId={state.activeProfileId}
+              busy={busy || conflict}
+              isZh={isZh}
+              pacScript={t.pacScript}
+              onActivate={activate}
+              onEdit={(profile) => setEditing(profile)}
+              onDelete={deleteProfile}
+            />
+            {!state.profiles.length && (
+              <div className="empty-block">
+                <strong>{isZh ? "还没有代理" : "No proxies yet"}</strong>
+                <button
+                  className="text-button"
+                  onClick={() => setEditing(null)}
+                >
+                  {isZh ? "添加第一个代理" : "Add your first proxy"}
+                </button>
               </div>
-            ) : (
-              <button className="large-empty" onClick={() => setEditing(null)}>
-                <span>＋</span>
-                <strong>{t.addFirstProfile}</strong>
-              </button>
             )}
           </section>
         )}
@@ -419,14 +389,22 @@ export function OptionsApp() {
         {section === "import" && (
           <div className="two-column">
             <section className="panel">
-              <span className="eyebrow">{t.importTitle}</span>
-              <h2>{t.importHelp}</h2>
+              <div className="section-heading">
+                <div>
+                  <h2>{isZh ? "批量导入" : "Bulk import"}</h2>
+                  <p>
+                    {isZh
+                      ? "粘贴 HTTP/SOCKS 地址、兼容的 Clash YAML 或 JSON 备份"
+                      : "Paste HTTP/SOCKS addresses, compatible Clash YAML, or a JSON backup"}
+                  </p>
+                </div>
+              </div>
               <textarea
                 className="import-area"
                 value={importText}
                 onChange={(event) => setImportText(event.target.value)}
                 placeholder={t.importPlaceholder}
-                rows={16}
+                rows={13}
               />
               <input
                 hidden
@@ -435,14 +413,15 @@ export function OptionsApp() {
                 accept=".json,.yaml,.yml,.txt,application/json,text/yaml,text/plain"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (!file) return;
-                  void readTextFile(file)
-                    .then(setImportText)
-                    .catch((cause) =>
-                      setError(
-                        cause instanceof Error ? cause.message : t.error,
-                      ),
-                    );
+                  if (file) {
+                    void readTextFile(file)
+                      .then(setImportText)
+                      .catch((cause) =>
+                        setError(
+                          cause instanceof Error ? cause.message : t.error,
+                        ),
+                      );
+                  }
                 }}
               />
               <div className="button-row">
@@ -450,32 +429,30 @@ export function OptionsApp() {
                   className="secondary"
                   onClick={() => fileRef.current?.click()}
                 >
-                  {state.settings.language === "zh"
-                    ? "选择文件"
-                    : "Choose file"}
+                  {isZh ? "选择文件" : "Choose file"}
                 </button>
                 <button
                   className="primary"
-                  disabled={!importText.trim() || busy}
-                  onClick={() => void importProfiles(importText)}
+                  disabled={busy || !importText.trim()}
+                  onClick={() => void importProfiles()}
                 >
                   {t.import}
                 </button>
               </div>
             </section>
+
             <section className="panel">
-              <span className="eyebrow">{t.exportTitle}</span>
-              <h2>
-                {state.settings.language === "zh"
-                  ? "保存可恢复的本地备份"
-                  : "Save a restorable local backup"}
-              </h2>
-              <p className="muted">
-                {state.settings.language === "zh"
-                  ? "默认导出会删除用户名和密码。只有在你明确勾选时才会包含凭证。"
-                  : "The default export removes usernames and passwords. Credentials are included only when you explicitly opt in."}
-              </p>
-              <label className="check-row export-check">
+              <div className="section-heading">
+                <div>
+                  <h2>{t.exportTitle}</h2>
+                  <p>
+                    {isZh
+                      ? "默认不会导出用户名和密码"
+                      : "Usernames and passwords are excluded by default"}
+                  </p>
+                </div>
+              </div>
+              <label className="check-row">
                 <input
                   type="checkbox"
                   checked={includeSecrets}
@@ -483,47 +460,68 @@ export function OptionsApp() {
                 />
                 <span>{t.includeSecrets}</span>
               </label>
-              <button className="primary" onClick={exportBackup}>
+              <button
+                className="secondary"
+                onClick={() =>
+                  downloadTextFile(
+                    `clashflow-backup-${new Date().toISOString().slice(0, 10)}.json`,
+                    JSON.stringify(
+                      createBackup(state, includeSecrets),
+                      null,
+                      2,
+                    ),
+                  )
+                }
+              >
                 {t.export}
               </button>
-              <div className="privacy-note">
-                <strong>{t.localOnly}</strong>
-                <p>{t.authNotice}</p>
-              </div>
             </section>
           </div>
         )}
 
         {section === "settings" && (
           <div className="settings-stack">
-            <section className="panel settings-panel">
+            <section className="panel setting-row">
               <div>
-                <span className="eyebrow">{t.language}</span>
                 <h2>{t.language}</h2>
+                <p>Language / 语言</p>
               </div>
               <select
                 value={state.settings.language}
                 onChange={(event) =>
-                  void updateSettings({
-                    language: event.target.value === "zh" ? "zh" : "en",
-                  })
+                  void run(() =>
+                    sendRequest({
+                      type: "UPDATE_SETTINGS",
+                      settings: { language: event.target.value as "en" | "zh" },
+                    }),
+                  )
                 }
               >
-                <option value="en">{t.english}</option>
-                <option value="zh">{t.chinese}</option>
+                <option value="en">English</option>
+                <option value="zh">简体中文</option>
               </select>
             </section>
-            <section className="panel settings-panel">
+
+            <section className="panel setting-row">
               <div>
-                <span className="eyebrow">{t.theme}</span>
                 <h2>{t.theme}</h2>
+                <p>
+                  {isZh
+                    ? "跟随系统或手动选择"
+                    : "Follow system or choose manually"}
+                </p>
               </div>
               <select
                 value={state.settings.theme}
                 onChange={(event) =>
-                  void updateSettings({
-                    theme: event.target.value as AppSettings["theme"],
-                  })
+                  void run(() =>
+                    sendRequest({
+                      type: "UPDATE_SETTINGS",
+                      settings: {
+                        theme: event.target.value as AppSettings["theme"],
+                      },
+                    }),
+                  )
                 }
               >
                 <option value="system">{t.followSystem}</option>
@@ -531,42 +529,21 @@ export function OptionsApp() {
                 <option value="dark">{t.dark}</option>
               </select>
             </section>
-            <section className="panel disclosure-panel">
-              <span className="eyebrow">{t.privacyPolicy}</span>
-              <h2>{t.privacyTitle}</h2>
-              <p>{t.privacyBody}</p>
-              <p>{t.authNotice}</p>
-              <div className="button-row">
-                <a
-                  className="secondary button-link"
-                  href="https://www.easytool.me/clashflow/privacy/"
-                  target="_blank"
-                >
-                  {t.privacyPolicy}
-                </a>
-                <a
-                  className="secondary button-link"
-                  href="https://www.easytool.me/clashflow/"
-                  target="_blank"
-                >
-                  {t.support}
-                </a>
-              </div>
-            </section>
+
             <section className="panel danger-panel">
               <div>
-                <span className="eyebrow">{t.dangerZone}</span>
-                <h2>{t.clearAll}</h2>
+                <h2>{t.dangerZone}</h2>
                 <p>{t.clearConfirm}</p>
               </div>
               <button
-                className="danger-button"
+                className="danger-outline"
                 onClick={() => {
-                  if (!window.confirm(t.confirmClear)) return;
-                  void run(
-                    () => sendRequest({ type: "CLEAR_ALL_DATA" }),
-                    t.cleared,
-                  );
+                  if (confirm(t.confirmClear)) {
+                    void run(
+                      () => sendRequest({ type: "CLEAR_ALL_DATA" }),
+                      t.cleared,
+                    );
+                  }
                 }}
               >
                 {t.clearAll}
@@ -576,102 +553,102 @@ export function OptionsApp() {
         )}
       </main>
 
+      {editing !== undefined && (
+        <ProfileEditor
+          profile={editing}
+          language={language}
+          onCancel={() => setEditing(undefined)}
+          onSave={saveProfile}
+        />
+      )}
+
       {!state.privacyAccepted && (
         <div className="consent-overlay">
           <section className="consent-card">
             <img src="/icons/icon-128.png" alt="" />
-            <span className="eyebrow">LOCAL-FIRST PROXY CONTROL</span>
             <h1>{t.privacyTitle}</h1>
             <p>{t.privacyBody}</p>
-            <div className="consent-details">
-              <div>
-                <span>01</span>
-                <strong>{t.localOnly}</strong>
-              </div>
-              <div>
-                <span>02</span>
-                <strong>{t.authNotice}</strong>
-              </div>
-              <div>
-                <span>03</span>
-                <strong>{t.limitationBody}</strong>
-              </div>
-            </div>
             <button
-              className="primary wide"
-              disabled={busy}
+              className="primary"
               onClick={() =>
-                void run(() => sendRequest({ type: "ACCEPT_PRIVACY" }), t.saved)
+                void run(() => sendRequest({ type: "ACCEPT_PRIVACY" }))
               }
             >
               {t.agreeContinue}
             </button>
-            <small>{t.privacyConfirm}</small>
           </section>
         </div>
-      )}
-
-      {editing !== undefined && (
-        <ProfileEditor
-          language={state.settings.language}
-          profile={editing}
-          onCancel={() => setEditing(undefined)}
-          onSave={saveProfile}
-        />
       )}
     </div>
   );
 }
 
-function ProfileCard({
-  profile,
-  active,
-  disabled,
-  language,
+function ProxyList({
+  profiles,
+  activeId,
+  busy,
+  isZh,
+  pacScript,
   onActivate,
   onEdit,
+  onDelete,
 }: {
-  profile: ProxyProfile;
-  active: boolean;
-  disabled: boolean;
-  language: "en" | "zh";
-  onActivate: () => void;
-  onEdit: () => void;
+  profiles: ProxyProfile[];
+  activeId: string | null;
+  busy: boolean;
+  isZh: boolean;
+  pacScript: string;
+  onActivate: (profile: ProxyProfile) => Promise<void>;
+  onEdit?: (profile: ProxyProfile) => void;
+  onDelete?: (profile: ProxyProfile) => Promise<void>;
 }) {
-  const t = getTranslations(language);
   return (
-    <article className={`profile-card ${active ? "active" : ""}`}>
-      <div className="profile-card-top">
-        <span
-          className="profile-color large"
-          style={{ background: profile.color }}
-        />
-        <span className="kind-badge">
-          {profile.kind === "pac"
-            ? "PAC"
-            : profile.endpoint.scheme.toUpperCase()}
-        </span>
-      </div>
-      <h3>{profile.name}</h3>
-      <p>
-        {profile.kind === "pac"
-          ? profile.source === "url"
-            ? profile.url
-            : t.pacScript
-          : `${profile.endpoint.host}:${profile.endpoint.port}`}
-      </p>
-      <div className="profile-card-actions">
-        <button
-          className={active ? "secondary active" : "primary"}
-          disabled={disabled}
-          onClick={onActivate}
+    <div className="proxy-list">
+      {profiles.map((profile) => (
+        <div
+          className={`proxy-row ${activeId === profile.id ? "active" : ""}`}
+          key={profile.id}
         >
-          {active ? `✓ ${t.current}` : t.activate}
-        </button>
-        <button className="ghost" onClick={onEdit}>
-          {t.edit}
-        </button>
-      </div>
-    </article>
+          <span
+            className="profile-color"
+            style={{ background: profile.color }}
+          />
+          <div className="proxy-main">
+            <strong>{profile.name}</strong>
+            <span>{profileDescription(profile, pacScript)}</span>
+          </div>
+          <div className="row-actions">
+            <button
+              className={
+                activeId === profile.id ? "active-button" : "secondary"
+              }
+              disabled={busy}
+              onClick={() => void onActivate(profile)}
+            >
+              {activeId === profile.id
+                ? isZh
+                  ? "使用中"
+                  : "Active"
+                : isZh
+                  ? "连接"
+                  : "Connect"}
+            </button>
+            {onEdit && (
+              <button className="text-button" onClick={() => onEdit(profile)}>
+                {isZh ? "编辑" : "Edit"}
+              </button>
+            )}
+            {onDelete && (
+              <button
+                className="text-button danger-text"
+                onClick={() => void onDelete(profile)}
+              >
+                {isZh ? "删除" : "Delete"}
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

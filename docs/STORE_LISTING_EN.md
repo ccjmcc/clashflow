@@ -20,8 +20,8 @@ profiles and domain routing.
 
 SWITCH IN ONE CLICK
 
-Move between Chrome's system settings, direct connection, and saved proxy
-profiles from a compact popup or full dashboard.
+Turn the selected proxy on or off and switch saved profiles from a compact popup
+or full dashboard.
 
 STANDARD CHROME PROXY MODES
 

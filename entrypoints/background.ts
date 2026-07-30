@@ -106,6 +106,23 @@ const handleRequest = async (
       case "SET_SYSTEM":
         state = await setConnectionMode("system");
         break;
+      case "TOGGLE_PROXY":
+        if (!request.enabled) {
+          state = await setConnectionMode("system");
+          break;
+        }
+        if (state.connectionMode === "profile") break;
+        if (!state.lastProfileId) {
+          throw new Error("Choose a proxy before turning it on.");
+        }
+        {
+          const profile = state.profiles.find(
+            (candidate) => candidate.id === state.lastProfileId,
+          );
+          if (!profile) throw new Error("The last proxy is unavailable.");
+          state = await applyProfile(profile);
+        }
+        break;
       case "IMPORT_PROFILES": {
         if (state.profiles.length + request.profiles.length > MAX_PROFILES) {
           throw new Error(`ClashFlow supports up to ${MAX_PROFILES} profiles.`);

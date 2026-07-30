@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 const root = process.cwd();
-const version = "0.1.0";
+const version = "0.2.1";
 const sourceZip = join(root, ".output", `clashflow-${version}-chrome.zip`);
 const releaseRoot = join(root, "release", "chrome-web-store");
 const assetRoot = join(releaseRoot, "assets");

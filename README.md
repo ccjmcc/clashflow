@@ -11,6 +11,7 @@ and PAC modes without accounts, analytics, ads, or a bundled proxy service.
 ## What it does
 
 - Create and switch standard Chrome proxy profiles.
+- Turn the selected proxy on or off with one master switch.
 - Route selected domains through a proxy with locally generated PAC rules.
 - Use inline PAC scripts or user-provided PAC URLs.
 - Import HTTP/SOCKS proxy lines, supported nodes from Clash YAML, or ClashFlow
@@ -20,8 +21,8 @@ and PAC modes without accounts, analytics, ads, or a bundled proxy service.
 - Respond to proxy authentication challenges for the active profile.
 - Keep settings in `chrome.storage.local`; no telemetry or remote application
   backend.
-- Offer English and Simplified Chinese interfaces, light/dark themes, a popup,
-  a full dashboard, and the `Alt+Shift+C` toggle shortcut.
+- Offer English and Simplified Chinese interfaces, light/dark themes, a compact
+  popup, a straightforward dashboard, and the `Alt+Shift+C` toggle shortcut.
 
 ## Important scope
 

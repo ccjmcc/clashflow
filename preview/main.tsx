@@ -1,6 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { OptionsApp } from "../entrypoints/options/OptionsApp";
+import { PopupApp } from "../entrypoints/popup/PopupApp";
 import type {
   AppState,
   ProxyProfile,
@@ -9,6 +10,7 @@ import type {
 } from "../src/types";
 import "../entrypoints/shared.css";
 import "../entrypoints/options/options.css";
+import "../entrypoints/popup/popup.css";
 
 const now = Date.now();
 const profiles: ProxyProfile[] = [
@@ -124,6 +126,15 @@ const respond = async (request: RuntimeRequest) => {
     case "SET_SYSTEM":
       state = { ...state, connectionMode: "system", activeProfileId: null };
       break;
+    case "TOGGLE_PROXY":
+      state = request.enabled
+        ? {
+            ...state,
+            connectionMode: "profile",
+            activeProfileId: state.lastProfileId,
+          }
+        : { ...state, connectionMode: "system", activeProfileId: null };
+      break;
     case "UPSERT_PROFILE": {
       const withoutCurrent = state.profiles.filter(
         (profile) => profile.id !== request.profile.id,
@@ -167,7 +178,7 @@ globalThis.chrome = {
   runtime: {
     sendMessage: respond,
     openOptionsPage: async () => undefined,
-    getManifest: () => ({ version: "0.1.0" }),
+    getManifest: () => ({ version: "0.2.1" }),
   },
   permissions: {
     contains: async () => true,
@@ -175,8 +186,9 @@ globalThis.chrome = {
   },
 } as unknown as typeof chrome;
 
+const previewView = new URLSearchParams(location.search).get("view");
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <OptionsApp />
+    {previewView === "popup" ? <PopupApp /> : <OptionsApp />}
   </React.StrictMode>,
 );

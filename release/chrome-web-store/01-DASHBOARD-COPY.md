@@ -29,8 +29,8 @@ profiles and domain routing.
 
 SWITCH IN ONE CLICK
 
-Move between Chrome's system settings, direct connection, and saved proxy
-profiles from a compact popup or full dashboard.
+Turn the selected proxy on or off and switch saved profiles from a compact popup
+or full dashboard.
 
 STANDARD CHROME PROXY MODES
 
@@ -93,7 +93,7 @@ ClashFlow 为 Chrome 提供简洁、本地优先的代理档案与域名分流�
 
 一键切换
 
-在小巧的弹窗或完整控制台中，快速切换系统代理、直连和保存的代理档案。
+在小巧的弹窗或完整控制台中，用总代理开关启停代理并切换保存的档案。
 
 Chrome 原生代理
 
