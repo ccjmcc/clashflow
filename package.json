@@ -6,6 +6,7 @@
   "description": "A local-first proxy profile and smart routing extension for Chrome.",
   "scripts": {
     "dev": "wxt",
+    "postinstall": "wxt prepare",
     "preview:store": "vite --config vite.preview.config.ts --host 127.0.0.1",
     "build": "wxt build",
     "zip": "wxt zip",
