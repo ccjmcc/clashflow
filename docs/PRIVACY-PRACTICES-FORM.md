@@ -6,7 +6,8 @@ change.
 ## Single purpose description
 
 > ClashFlow lets users configure, switch, and locally route Chrome traffic
-> through user-provided HTTP, HTTPS, SOCKS, and PAC proxy profiles.
+> through user-provided HTTP, HTTPS, SOCKS, and PAC proxy profiles, including
+> compatible nodes downloaded from user-provided subscription URLs.
 
 ## Permission justifications
 
@@ -28,7 +29,9 @@ Paste the matching sections from
 Conservative disclosure for the current build:
 
 - **Authentication information:** Yes — optional proxy usernames and passwords
-  are stored locally and used only to answer proxy authentication challenges.
+  and subscription URLs that may contain provider tokens are stored locally.
+  They are used only for proxy authentication or sent to the chosen provider
+  when the user adds or refreshes that subscription.
 - **Web history:** Yes — Chrome can expose the current request URL during a
   proxy authentication challenge. ClashFlow uses it only ephemerally, does not
   store it, and does not transmit it.
@@ -43,7 +46,8 @@ Certify all of the following:
   purpose.
 - Data is not used or transferred to determine creditworthiness or for lending.
 - Data is not used for personalized advertising.
-- Data is not transmitted to the developer or third parties.
+- Data is not transmitted to the developer. A subscription URL is sent only to
+  the provider explicitly chosen by the user to retrieve that subscription.
 
 ## Privacy policy
 

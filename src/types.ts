@@ -3,6 +3,11 @@ export type Theme = "system" | "light" | "dark";
 export type ProxyScheme = "http" | "https" | "socks4" | "socks5";
 export type ConnectionMode = "system" | "direct" | "profile";
 
+export interface ProfileOrigin {
+  kind: "subscription";
+  subscriptionId: string;
+}
+
 export interface ProxyEndpoint {
   scheme: ProxyScheme;
   host: string;
@@ -18,6 +23,7 @@ interface BaseProfile {
   bypassList: string[];
   createdAt: number;
   updatedAt: number;
+  origin?: ProfileOrigin;
 }
 
 export interface FixedProfile extends BaseProfile {
@@ -43,6 +49,19 @@ export interface SmartProfile extends BaseProfile {
 
 export type ProxyProfile = FixedProfile | PacProfile | SmartProfile;
 
+export interface ProxySubscription {
+  id: string;
+  name: string;
+  url: string;
+  refreshIntervalMinutes: number;
+  profileIds: string[];
+  compatibleCount: number;
+  ignoredCount: number;
+  lastUpdatedAt: number | null;
+  lastError: string | null;
+  createdAt: number;
+}
+
 export interface AppSettings {
   language: Language;
   theme: Theme;
@@ -51,12 +70,13 @@ export interface AppSettings {
 }
 
 export interface AppState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   privacyAccepted: boolean;
   connectionMode: ConnectionMode;
   activeProfileId: string | null;
   lastProfileId: string | null;
   profiles: ProxyProfile[];
+  subscriptions: ProxySubscription[];
   settings: AppSettings;
 }
 
@@ -84,6 +104,16 @@ export type RuntimeRequest =
   | { type: "SET_DIRECT" }
   | { type: "SET_SYSTEM" }
   | { type: "IMPORT_PROFILES"; profiles: ProxyProfile[] }
+  | {
+      type: "ADD_SUBSCRIPTION";
+      name: string;
+      url: string;
+      refreshIntervalMinutes: number;
+    }
+  | { type: "REFRESH_SUBSCRIPTION"; subscriptionId: string }
+  | { type: "REFRESH_ALL_SUBSCRIPTIONS" }
+  | { type: "DELETE_SUBSCRIPTION"; subscriptionId: string }
+  | { type: "TOGGLE_PROXY"; enabled: boolean }
   | { type: "CLEAR_ALL_DATA" };
 
 export type RuntimeResponse<T = unknown> =

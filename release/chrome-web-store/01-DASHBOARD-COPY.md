@@ -27,10 +27,14 @@
 ClashFlow gives Chrome a focused, local-first dashboard for standard proxy
 profiles and domain routing.
 
+MULTIPLE SUBSCRIPTION SOURCES
+
+Add several provider URLs, update one or all sources, choose hourly, six-hour,
+daily, or manual refresh, and see compatible and unsupported node counts.
+
 SWITCH IN ONE CLICK
 
-Move between Chrome's system settings, direct connection, and saved proxy
-profiles from a compact popup or full dashboard.
+Use the master switch or select a node from the compact popup or full dashboard.
 
 STANDARD CHROME PROXY MODES
 
@@ -44,8 +48,8 @@ generates PAC rules locally in your browser.
 
 FLEXIBLE IMPORT AND BACKUP
 
-Import proxy URLs, host/port lists, supported HTTP/SOCKS5 nodes from Clash YAML,
-or a ClashFlow JSON backup. Exports remove usernames and passwords by default.
+Import Clash YAML, Base64 subscription lists, proxy URLs, host/port lists, or a
+ClashFlow JSON backup. Exports remove usernames and passwords by default.
 
 PRIVATE BY DESIGN
 
@@ -61,6 +65,7 @@ SUPPORTED
 - Inline and URL-based PAC profiles
 - Domain-based smart routing
 - Optional proxy authentication
+- Multiple subscription URLs with scheduled refresh
 - English and Simplified Chinese
 - Light and dark themes
 - Keyboard shortcut: Alt+Shift+C
@@ -91,9 +96,14 @@ Google, or any proxy provider.
 
 ClashFlow 为 Chrome 提供简洁、本地优先的代理档案与域名分流控制台。
 
+多个订阅源
+
+可添加多个机场订阅 URL，单独或全部更新，设置每小时、每 6 小时、每天或仅
+手动更新，并查看兼容和未兼容节点数量。
+
 一键切换
 
-在小巧的弹窗或完整控制台中，快速切换系统代理、直连和保存的代理档案。
+使用总代理开关，或在弹窗和完整控制台里直接选择节点。
 
 Chrome 原生代理
 
@@ -106,8 +116,8 @@ Chrome 原生代理
 
 灵活导入与备份
 
-支持代理 URL、主机端口列表、Clash YAML 中 Chrome 可用的 HTTP/SOCKS5
-节点，以及 ClashFlow JSON 备份。默认导出会移除用户名和密码。
+支持 Clash YAML、Base64 订阅列表、代理 URL、主机端口列表以及 ClashFlow
+JSON 备份。默认导出会移除用户名和密码。
 
 隐私优先
 
